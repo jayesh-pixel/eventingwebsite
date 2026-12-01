@@ -28,6 +28,7 @@ import { TicketType } from "@/lib/types";
 import { bookTicketApi, customer as customerApi, events as eventsConfig, promocode as promocodeConfig } from "@/utils/config";
 import { encryptData, decryptData } from "@/utils/constants";
 import toast, { Toaster } from "react-hot-toast";
+import { getWhatsAppBookingLink } from "@/lib/whatsapp-booking";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Types & Interfaces
@@ -45,6 +46,9 @@ interface EventDetails {
   ConvinienceFeeValue?: number;
   ConvenienceFeeUnit?: number;
   ConvenienceFeeValue?: number;
+  // 3 = Free event booked over WhatsApp (see lib/whatsapp-booking.ts)
+  EventType?: number | string;
+  WhatsAppPhoneNumber?: string;
 }
 
 interface ApiResponse {
@@ -265,6 +269,9 @@ export default function BookEventPage() {
   const params = useParams();
   const router = useRouter();
   const eventId = params?.eventId as string;
+
+  // Free (WhatsApp-type) events have no payment step — this page sends the user to WhatsApp
+  const [whatsAppRedirectLink, setWhatsAppRedirectLink] = React.useState<string | null>(null);
   
   // Authentication state
   const auth = useSelector((store: any) => store.uSess);
@@ -509,6 +516,18 @@ export default function BookEventPage() {
           const rootData = eventDetailsResponse.data.data;
           // The API may return event details in EventDetailsObj OR directly on data
           const ed = rootData.EventDetailsObj ?? rootData;
+
+          const whatsAppLink = getWhatsAppBookingLink(
+            ed,
+            `${window.location.origin}/events/${eventId}`,
+          );
+          if (whatsAppLink) {
+            setWhatsAppRedirectLink(whatsAppLink);
+            // replace() so Back returns to the event page, not this redirect page
+            window.location.replace(whatsAppLink);
+            return;
+          }
+
           // Normalize event-level convenience fee — check both EventDetailsObj and root data
           const eventFeeUnit =
             Number(ed.ConvinienceFeeUnit ?? ed.ConvenienceFeeUnit ?? rootData.ConvinienceFeeUnit ?? rootData.ConvenienceFeeUnit ?? 0) || 0;
@@ -1195,6 +1214,26 @@ export default function BookEventPage() {
       <div className="h-px flex-1 bg-slate-700/70" />
     </div>
   );
+
+  // ────────────────────────────────────────────────────────────────────────────
+  // Free event → WhatsApp redirect (link kept as a fallback if the redirect is blocked)
+  // ────────────────────────────────────────────────────────────────────────────
+  if (whatsAppRedirectLink) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-black px-4">
+        <div className="text-center space-y-4">
+          <Loader2 className="h-12 w-12 animate-spin text-[#25D366] mx-auto" />
+          <p className="text-slate-300 text-lg">Redirecting you to WhatsApp to book this free event...</p>
+          <a
+            href={whatsAppRedirectLink}
+            className="inline-block rounded-lg bg-[#25D366] hover:bg-[#1ebe5b] px-6 py-3 font-semibold text-white"
+          >
+            Open WhatsApp
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   // ────────────────────────────────────────────────────────────────────────────
   // Loading state

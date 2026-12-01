@@ -20,6 +20,7 @@ import axios from "axios";
 import Link from "next/link";
 import { events as eventsConfig } from "@/utils/config";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { getWhatsAppBookingLink } from "@/lib/whatsapp-booking";
 
 interface EventCarouselImage {
   image_path: string;
@@ -65,6 +66,9 @@ interface EventDetails {
   VenueName: string;
   VenueCity: string;
   VenueMapLocationLink: string;
+  // 3 = Free event booked over WhatsApp (see lib/whatsapp-booking.ts)
+  EventType?: number | string;
+  WhatsAppPhoneNumber?: string;
 }
 
 interface ApiResponse {
@@ -331,8 +335,17 @@ export default function EventDetailsPage() {
     }
   };
 
-  const bookNowButton =
-    startingTicketPrice !== null ? (
+  // Free (WhatsApp-type) events skip the ticket/payment flow and open a WhatsApp chat
+  const whatsAppBookingLink = getWhatsAppBookingLink(eventDetails, shareUrl);
+
+  const bookNowButton = whatsAppBookingLink ? (
+    <a href={whatsAppBookingLink} target="_blank" rel="noopener noreferrer" className="hidden lg:inline-block">
+      <Button className="h-12 px-8 bg-[#25D366] hover:bg-[#1ebe5b] text-white font-semibold text-base shadow-lg transition-all duration-300">
+        <MessageCircle className="mr-2 h-5 w-5" />
+        Book on WhatsApp
+      </Button>
+    </a>
+  ) : startingTicketPrice !== null ? (
       <Link href={`/events/${eventId}/book`} className="hidden lg:inline-block">
         <Button className="h-12 px-8 bg-gradient-to-r from-[#00E1FC] to-[#0F33D1] hover:from-[#00E1FC]/90 hover:to-[#0F33D1]/90 text-white font-semibold text-base shadow-lg hover:shadow-[#00E1FC]/30 transition-all duration-300 group">
           <Ticket className="mr-2 h-5 w-5 group-hover:rotate-12 transition-transform" />
@@ -445,7 +458,9 @@ export default function EventDetailsPage() {
             </div>
 
             <div className="mt-5 sm:mt-6 text-2xl sm:text-3xl font-bold text-white">
-              {startingTicketPrice === null
+              {whatsAppBookingLink
+                ? "Free"
+                : startingTicketPrice === null
                 ? "Tickets unavailable"
                 : startingTicketPrice === 0
                   ? "Free"
@@ -684,7 +699,16 @@ export default function EventDetailsPage() {
         </div>
       </div>
 
-      {startingTicketPrice !== null && (
+      {whatsAppBookingLink ? (
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-700/70 bg-slate-950/95 backdrop-blur-md p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <a href={whatsAppBookingLink} target="_blank" rel="noopener noreferrer" className="block">
+            <Button className="w-full h-12 bg-[#25D366] hover:bg-[#1ebe5b] text-white font-semibold text-base shadow-lg">
+              <MessageCircle className="mr-2 h-5 w-5" />
+              Book on WhatsApp
+            </Button>
+          </a>
+        </div>
+      ) : startingTicketPrice !== null && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-700/70 bg-slate-950/95 backdrop-blur-md p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <Link href={`/events/${eventId}/book`} className="block">
             <Button className="w-full h-12 bg-gradient-to-r from-[#00E1FC] to-[#0F33D1] hover:from-[#00E1FC]/90 hover:to-[#0F33D1]/90 text-white font-semibold text-base shadow-lg">
