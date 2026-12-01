@@ -1,4 +1,4 @@
-// Free events (EventType 3, labelled "Free" in the dashboard) are booked over WhatsApp
+// WhatsApp events (EventType 3, labelled "WhatsApp" in the dashboard) are booked over WhatsApp
 // with the organiser instead of through the ticket/payment flow.
 export const WHATSAPP_EVENT_TYPE = 3;
 
@@ -24,7 +24,7 @@ export const isWhatsAppEvent = (event: WhatsAppEventFields | null | undefined): 
   Number(event?.EventType) === WHATSAPP_EVENT_TYPE;
 
 /**
- * WhatsApp chat link for a free (WhatsApp-type) event, or null when the event is a
+ * WhatsApp chat link for a WhatsApp-type event, or null when the event is a
  * normal booking event or has no usable WhatsApp number.
  */
 export const getWhatsAppBookingLink = (

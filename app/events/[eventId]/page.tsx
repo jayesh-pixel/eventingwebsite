@@ -66,7 +66,7 @@ interface EventDetails {
   VenueName: string;
   VenueCity: string;
   VenueMapLocationLink: string;
-  // 3 = Free event booked over WhatsApp (see lib/whatsapp-booking.ts)
+  // 3 = WhatsApp event, booked over WhatsApp (see lib/whatsapp-booking.ts)
   EventType?: number | string;
   WhatsAppPhoneNumber?: string;
 }
@@ -335,7 +335,7 @@ export default function EventDetailsPage() {
     }
   };
 
-  // Free (WhatsApp-type) events skip the ticket/payment flow and open a WhatsApp chat
+  // WhatsApp-type events skip the ticket/payment flow and open a WhatsApp chat
   const whatsAppBookingLink = getWhatsAppBookingLink(eventDetails, shareUrl);
 
   const bookNowButton = whatsAppBookingLink ? (
@@ -458,8 +458,8 @@ export default function EventDetailsPage() {
             </div>
 
             <div className="mt-5 sm:mt-6 text-2xl sm:text-3xl font-bold text-white">
-              {whatsAppBookingLink
-                ? "Free"
+              {whatsAppBookingLink && startingTicketPrice === null
+                ? "Book via WhatsApp"
                 : startingTicketPrice === null
                 ? "Tickets unavailable"
                 : startingTicketPrice === 0

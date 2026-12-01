@@ -46,7 +46,7 @@ interface EventDetails {
   ConvinienceFeeValue?: number;
   ConvenienceFeeUnit?: number;
   ConvenienceFeeValue?: number;
-  // 3 = Free event booked over WhatsApp (see lib/whatsapp-booking.ts)
+  // 3 = WhatsApp event, booked over WhatsApp (see lib/whatsapp-booking.ts)
   EventType?: number | string;
   WhatsAppPhoneNumber?: string;
 }
@@ -270,7 +270,7 @@ export default function BookEventPage() {
   const router = useRouter();
   const eventId = params?.eventId as string;
 
-  // Free (WhatsApp-type) events have no payment step — this page sends the user to WhatsApp
+  // WhatsApp-type events have no payment step — this page sends the user to WhatsApp
   const [whatsAppRedirectLink, setWhatsAppRedirectLink] = React.useState<string | null>(null);
   
   // Authentication state
@@ -1216,14 +1216,14 @@ export default function BookEventPage() {
   );
 
   // ────────────────────────────────────────────────────────────────────────────
-  // Free event → WhatsApp redirect (link kept as a fallback if the redirect is blocked)
+  // WhatsApp event → WhatsApp redirect (link kept as a fallback if the redirect is blocked)
   // ────────────────────────────────────────────────────────────────────────────
   if (whatsAppRedirectLink) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-black px-4">
         <div className="text-center space-y-4">
           <Loader2 className="h-12 w-12 animate-spin text-[#25D366] mx-auto" />
-          <p className="text-slate-300 text-lg">Redirecting you to WhatsApp to book this free event...</p>
+          <p className="text-slate-300 text-lg">Redirecting you to WhatsApp to book this event...</p>
           <a
             href={whatsAppRedirectLink}
             className="inline-block rounded-lg bg-[#25D366] hover:bg-[#1ebe5b] px-6 py-3 font-semibold text-white"
