@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { Calendar, Clock, MapPin } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Calendar, Clock, MapPin, MessageCircle } from "lucide-react";
 import axios from "axios";
 import Link from "next/link";
 import {
   upcomingEvents as upcomingEventsConfig,
   featuredEvents as featuredEventsConfig,
 } from "@/utils/config";
+import { formatListingPrice, isWhatsAppEvent } from "@/lib/whatsapp-booking";
 
 interface UpcomingEvent {
   event_id: string;
@@ -18,10 +19,12 @@ interface UpcomingEvent {
     image_path: string;
     _id: string;
   }>;
-  LowestticketPrice: number;
+  LowestticketPrice: number | null;
   isFeatured: number;
   VenueName: string;
   VenueCity: string;
+  // 3 = WhatsApp event (booked over WhatsApp, usually has no ticket price)
+  EventType?: number | string;
   CategoryName?: string;
   AttendeeAvatars?: Array<{ image_path: string }>;
   AttendeeCount?: number;
@@ -34,7 +37,7 @@ interface ApiResponse {
 }
 
 const getImageUrl = (imagePath: string) => {
-  if (!imagePath) return "";
+  if (!imagePath) return "/placeholder.jpg";
   return imagePath.startsWith("http")
     ? imagePath
     : `${process.env.NEXT_PUBLIC_BACKEND_URL}/${imagePath}`;
@@ -92,13 +95,8 @@ export default function UpcomingEvents() {
     fetchEvents();
   }, []);
 
-  const displayEvents = useMemo(() => {
-    return upcomingEvents.filter((e) => {
-      const hasImage = Array.isArray(e.EventCardImages) && e.EventCardImages.length > 0;
-      const hasPrice = typeof e.LowestticketPrice === "number" && e.LowestticketPrice > 0;
-      return hasImage && hasPrice;
-    });
-  }, [upcomingEvents]);
+  // Show every event the backend returns — WhatsApp/registration events have no ticket price
+  const displayEvents = upcomingEvents;
 
   const totalDots = Math.ceil(displayEvents.length / 4);
 
@@ -196,12 +194,20 @@ export default function UpcomingEvents() {
                         <div className="text-xs font-semibold text-[#00E1FC]">{formatShortDate(event.EventStartDate)}</div>
                       </div>
 
-                      {/* Featured Badge - Top Left */}
-                      {event.isFeatured === 1 && (
-                        <div className="absolute top-3 left-3 bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg">
-                          Featured
-                        </div>
-                      )}
+                      {/* Featured / WhatsApp Badges - Top Left */}
+                      <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
+                        {event.isFeatured === 1 && (
+                          <div className="bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg">
+                            Featured
+                          </div>
+                        )}
+                        {isWhatsAppEvent(event) && (
+                          <div className="flex items-center gap-1 bg-[#25D366] text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg">
+                            <MessageCircle className="h-3 w-3" />
+                            WhatsApp
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     {/* Content Section */}
@@ -221,10 +227,24 @@ export default function UpcomingEvents() {
 
                       <div className="flex flex-row items-center justify-between gap-2 pt-3 border-t border-slate-800 mt-auto">
                         <div>
-                          <div className="text-xl font-bold text-[#00E1FC]">{typeof event.LowestticketPrice === 'number' ? `₹${event.LowestticketPrice}` : ''}</div>
-                          <div className="text-xs text-slate-500">onwards</div>
+                          {(() => {
+                            const price = formatListingPrice(event.LowestticketPrice);
+                            return price ? (
+                              <>
+                                <div className="text-xl font-bold text-[#00E1FC]">{price.amount}</div>
+                                {price.suffix && <div className="text-xs text-slate-500">{price.suffix}</div>}
+                              </>
+                            ) : null;
+                          })()}
                         </div>
-                        <button className="bg-gradient-to-r from-[#00E1FC] to-[#0F33D1] hover:from-[#00E1FC]/90 hover:to-[#0F33D1]/90 text-white text-sm px-4 py-2.5 sm:px-5 sm:py-2 rounded-lg font-medium shadow-md hover:shadow-lg hover:shadow-[#00E1FC]/20 transition-all duration-300 whitespace-nowrap">Book Now</button>
+                        {isWhatsAppEvent(event) ? (
+                          <button className="flex items-center gap-1.5 bg-[#25D366] hover:bg-[#1ebe5b] text-white text-sm px-4 py-2.5 sm:px-5 sm:py-2 rounded-lg font-medium shadow-md transition-all duration-300 whitespace-nowrap">
+                            <MessageCircle className="h-4 w-4" />
+                            Book on WhatsApp
+                          </button>
+                        ) : (
+                          <button className="bg-gradient-to-r from-[#00E1FC] to-[#0F33D1] hover:from-[#00E1FC]/90 hover:to-[#0F33D1]/90 text-white text-sm px-4 py-2.5 sm:px-5 sm:py-2 rounded-lg font-medium shadow-md hover:shadow-lg hover:shadow-[#00E1FC]/20 transition-all duration-300 whitespace-nowrap">Book Now</button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -233,7 +253,7 @@ export default function UpcomingEvents() {
             ) : (
               <div className="flex-shrink-0 w-full text-center py-8">
                 <Calendar className="h-12 w-12 text-slate-400 mx-auto mb-3" />
-                <p className="text-slate-400 text-base">No upcoming events with available tickets to show.</p>
+                <p className="text-slate-400 text-base">No upcoming events to show.</p>
               </div>
             )}
           </div>

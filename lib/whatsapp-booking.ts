@@ -41,3 +41,17 @@ export const getWhatsAppBookingLink = (
   const message = `Hi, I would like to book for ${name}.${pageUrl ? `\n${pageUrl}` : ""}`;
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 };
+
+/**
+ * Price text for event cards in listings. A missing price (WhatsApp or registration
+ * events have no tickets) gives null so the card shows no price instead of "₹null".
+ */
+export const formatListingPrice = (
+  price: number | string | null | undefined,
+): { amount: string; suffix: string } | null => {
+  if (price === null || price === undefined || price === "") return null;
+  const value = Number(price);
+  if (!Number.isFinite(value) || value < 0) return null;
+  if (value === 0) return { amount: "Free", suffix: "" };
+  return { amount: `₹${value.toLocaleString("en-IN")}`, suffix: "onwards" };
+};

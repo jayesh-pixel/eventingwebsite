@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Calendar, Clock, MapPin, Search, Grid, List } from "lucide-react";
+import { Calendar, Clock, MapPin, MessageCircle, Search, Grid, List } from "lucide-react";
 import { upcomingEvents as upcomingEventsConfig } from "@/utils/config";
+import { formatListingPrice, isWhatsAppEvent } from "@/lib/whatsapp-booking";
 import axios from "axios";
 import Link from "next/link";
 
@@ -18,10 +19,12 @@ interface Event {
     image_path: string;
     _id: string;
   }>;
-  LowestticketPrice: number;
+  LowestticketPrice: number | null;
   isFeatured: number;
   VenueName: string;
   VenueCity: string;
+  // 3 = WhatsApp event (booked over WhatsApp, usually has no ticket price)
+  EventType?: number | string;
 }
 
 interface ApiResponse {
@@ -60,10 +63,12 @@ export default function EventsPage() {
   }, []);
 
   useEffect(() => {
+    const term = searchTerm.toLowerCase();
+    // Venue fields can be empty for online / TBA events
     const filtered = events.filter(event =>
-      event.EventName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      event.VenueName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      event.VenueCity.toLowerCase().includes(searchTerm.toLowerCase())
+      (event.EventName || "").toLowerCase().includes(term) ||
+      (event.VenueName || "").toLowerCase().includes(term) ||
+      (event.VenueCity || "").toLowerCase().includes(term)
     );
     setFilteredEvents(filtered);
   }, [searchTerm, events]);
@@ -183,11 +188,19 @@ export default function EventsPage() {
                       <div className="text-[10px] sm:text-xs truncate font-semibold text-[#00E1FC]">{event.EventStartDate}</div>
                     </div>
                     
-                    {event.isFeatured === 1 && (
-                      <div className="absolute bottom-2 left-2 sm:bottom-auto sm:top-3 sm:left-3 bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold shadow-lg">
-                        Featured
-                      </div>
-                    )}
+                    <div className="absolute bottom-2 left-2 sm:bottom-auto sm:top-3 sm:left-3 flex flex-col items-start gap-1">
+                      {event.isFeatured === 1 && (
+                        <div className="bg-gradient-to-r from-[#FF6B6B] to-[#FF8E53] text-white px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold shadow-lg">
+                          Featured
+                        </div>
+                      )}
+                      {isWhatsAppEvent(event) && (
+                        <div className="flex items-center gap-1 bg-[#25D366] text-white px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-semibold shadow-lg">
+                          <MessageCircle className="h-3 w-3" />
+                          WhatsApp
+                        </div>
+                      )}
+                    </div>
                   </div>
                   
                   <div className="p-2.5 sm:p-5 flex-1 min-w-0 flex flex-col justify-between">
@@ -203,19 +216,33 @@ export default function EventsPage() {
                         </div>
                         <div className="flex items-center min-w-0 text-slate-400 text-xs sm:text-sm">
                           <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 text-[#00E1FC] flex-shrink-0" />
-                          <span className="truncate">{event.VenueName}, {event.VenueCity}</span>
+                          <span className="truncate">{[event.VenueName, event.VenueCity].filter(Boolean).join(", ")}</span>
                         </div>
                       </div>
                     </div>
                     
                     <div className="flex flex-col items-stretch gap-2 pt-2 sm:pt-3 border-t border-slate-800 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <div className="text-base sm:text-xl font-bold text-[#00E1FC]">₹{event.LowestticketPrice}</div>
-                        <div className="text-xs text-slate-500">onwards</div>
+                        {(() => {
+                          const price = formatListingPrice(event.LowestticketPrice);
+                          return price ? (
+                            <>
+                              <div className="text-base sm:text-xl font-bold text-[#00E1FC]">{price.amount}</div>
+                              {price.suffix && <div className="text-xs text-slate-500">{price.suffix}</div>}
+                            </>
+                          ) : null;
+                        })()}
                       </div>
-                      <Button className="bg-gradient-to-r from-[#00E1FC] to-[#0F33D1] hover:from-[#00E1FC]/90 hover:to-[#0F33D1]/90 text-white text-sm w-full sm:w-auto px-4 sm:px-5 py-2 shadow-md hover:shadow-lg hover:shadow-[#00E1FC]/20 transition-all duration-300 whitespace-nowrap">
-                        Book Now
-                      </Button>
+                      {isWhatsAppEvent(event) ? (
+                        <Button className="bg-[#25D366] hover:bg-[#1ebe5b] text-white text-sm w-full sm:w-auto px-4 sm:px-5 py-2 shadow-md transition-all duration-300 whitespace-nowrap">
+                          <MessageCircle className="mr-1.5 h-4 w-4" />
+                          Book on WhatsApp
+                        </Button>
+                      ) : (
+                        <Button className="bg-gradient-to-r from-[#00E1FC] to-[#0F33D1] hover:from-[#00E1FC]/90 hover:to-[#0F33D1]/90 text-white text-sm w-full sm:w-auto px-4 sm:px-5 py-2 shadow-md hover:shadow-lg hover:shadow-[#00E1FC]/20 transition-all duration-300 whitespace-nowrap">
+                          Book Now
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </Card>
